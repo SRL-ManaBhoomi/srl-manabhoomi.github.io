@@ -178,6 +178,8 @@ async function onLogin(token) {
     ['cardAssets', 'cardHooks', 'cardPosts', 'cardInbox', 'cardLog'].forEach(id => show(id));
     pickPage(0);
     loadLog(); setInterval(loadLog, 5000);
+    setInterval(() => loadConvs(true), 8000);
+    setInterval(() => loadPosts(), 20000);
   } catch (e) { status('loginStatus', false, 'Error: ' + e.message); }
 }
 
