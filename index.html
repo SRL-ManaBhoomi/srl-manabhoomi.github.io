@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mana Bhoomi Console</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --ink:#1f2328; --muted:#5b6470; --line:#e3e6ea; --bg:#f6f7f9; --card:#fff; --brand:#7a1f2b; --fb:#1877f2; --ok:#137333; --okbg:#e6f4ea; --err:#b3261e; --errbg:#fce8e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--brand); color:#fff; padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  header h1 { font-size:20px; margin:0; letter-spacing:.2px; }
+  header p { margin:2px 0 0; font-size:13px; opacity:.85; }
+  main { max-width:1100px; margin:0 auto; padding:20px 24px 60px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  .card h2 { font-size:16px; margin:0 0 4px; display:flex; align-items:center; gap:10px; }
+  .step { display:inline-flex; width:24px; height:24px; border-radius:50%; background:var(--brand); color:#fff; font-size:13px; align-items:center; justify-content:center; flex:none; }
+  .hint { color:var(--muted); font-size:13px; margin:0 0 12px; }
+  .perm { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:12px; background:#f1f3f5; border:1px solid var(--line); border-radius:4px; padding:1px 6px; color:#333; }
+  button { font:inherit; cursor:pointer; border-radius:6px; border:1px solid var(--line); background:#fff; padding:8px 14px; }
+  button.primary { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .fbbtn { background:var(--fb); border:0; color:#fff; font-weight:600; font-size:16px; padding:10px 18px; display:inline-flex; align-items:center; gap:10px; border-radius:6px; }
+  .fbbtn svg { width:22px; height:22px; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  select, input[type=text] { font:inherit; padding:8px 10px; border:1px solid #c9ced4; border-radius:6px; }
+  .status { margin-top:10px; padding:8px 12px; border-radius:6px; font-size:14px; display:none; }
+  .status.ok { display:block; background:var(--okbg); color:var(--ok); }
+  .status.err { display:block; background:var(--errbg); color:var(--err); }
+  .acct { display:flex; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; }
+  .acct img { width:36px; height:36px; border-radius:50%; object-fit:cover; background:#ddd; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:820px){ .grid2 { grid-template-columns:1fr; } }
+  .list { border:1px solid var(--line); border-radius:8px; max-height:360px; overflow:auto; }
+  .item { padding:10px 12px; border-bottom:1px solid var(--line); }
+  .item:last-child { border-bottom:0; }
+  .item small { color:var(--muted); }
+  .cm { margin:6px 0 0 12px; padding:6px 10px; border-left:3px solid var(--line); font-size:14px; }
+  .tabs { display:flex; gap:6px; margin-bottom:10px; }
+  .tabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .conv { cursor:pointer; }
+  .conv.on { background:#fff4e5; }
+  .thread { border:1px solid var(--line); border-radius:8px; height:300px; overflow:auto; padding:10px; background:#fafbfc; }
+  .msg { max-width:80%; margin:6px 0; padding:7px 11px; border-radius:14px; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+  .msg.them { background:#e9ecef; }
+  .msg.us { background:var(--brand); color:#fff; margin-left:auto; }
+  .msg small { display:block; opacity:.7; font-size:11px; margin-top:2px; }
+  .send { display:flex; gap:8px; margin-top:10px; }
+  .send input { flex:1; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; background:#eef1f4; }
+  .pill.ok { background:var(--okbg); color:var(--ok); }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:20px; }
+  footer a { color:var(--muted); }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Mana Bhoomi Console</h1>
+    <p>Our own Instagram (@manabhoomiplots) and Facebook Page (Mana Bhoomi): comments, messages and the automation that answers them.</p>
+  </div>
+  <div id="who" class="hidden row"><span id="whoName"></span><button id="logout">Log out</button></div>
+</header>
+<main>
+
+  <section class="card" id="cardLogin">
+    <h2><span class="step">1</span> Connect our business with Facebook Login for Business</h2>
+    <p class="hint">The Page admin logs in once and picks our business, our Facebook Page and our Instagram account. Permissions asked: <span class="perm">business_management</span> <span class="perm">pages_show_list</span> <span class="perm">pages_manage_metadata</span> <span class="perm">pages_read_engagement</span> <span class="perm">pages_messaging</span> <span class="perm">instagram_basic</span> <span class="perm">instagram_manage_comments</span> <span class="perm">instagram_manage_messages</span></p>
+    <button class="fbbtn" id="login"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg>Continue with Facebook</button>
+    <div class="status" id="loginStatus"></div>
+  </section>
+
+  <section class="card hidden" id="cardAssets">
+    <h2><span class="step">2</span> Our connected Page and Instagram account</h2>
+    <p class="hint">Uses <span class="perm">pages_show_list</span> to list the Pages we manage and <span class="perm">instagram_basic</span> to show the linked Instagram account.</p>
+    <div class="row">
+      <label for="pageSel"><b>Facebook Page:</b></label>
+      <select id="pageSel"></select>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="acct" id="pageBox"><img id="pagePic" alt=""><div><b id="pageName"></b><br><small>Facebook Page</small></div></div>
+      <div class="acct" id="igBox"><img id="igPic" alt=""><div><b id="igName"></b><br><small id="igSub">Instagram account</small></div></div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="cardHooks">
+    <h2><span class="step">3</span> Turn on webhooks for our Page</h2>
+    <p class="hint">Uses <span class="perm">pages_manage_metadata</span> so our server is told when someone comments on our posts or sends us a message.</p>
+    <button class="primary" id="subscribe">Subscribe Page to webhooks</button>
+    <div class="status" id="subStatus"></div>
+  </section>
+
+  <section class="card hidden" id="cardPosts">
+    <h2><span class="step">4</span> Recent posts and comments</h2>
+    <p class="hint">Uses <span class="perm">pages_read_engagement</span> (Facebook Page posts) and <span class="perm">instagram_manage_comments</span> (Instagram comments). Anyone who comments <b>GUIDE</b> gets one private reply from our server.</p>
+    <div class="row"><button id="refreshPosts">Refresh</button><small id="postsTime" class="hint" style="margin:0"></small></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><b>Instagram @<span class="igU"></span></b><div class="list" id="igPosts"></div></div>
+      <div><b>Facebook Page</b><div class="list" id="fbPosts"></div></div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="cardInbox">
+    <h2><span class="step">5</span> Conversations</h2>
+    <p class="hint">Uses <span class="perm">instagram_manage_messages</span> (Instagram Direct) and <span class="perm">pages_messaging</span> (Messenger). Type a message and press Send: it goes to the customer's Instagram or Messenger app.</p>
+    <div class="tabs"><button id="tabIg" class="on">Instagram</button><button id="tabFb">Messenger</button><button id="refreshConv" style="margin-left:auto">Refresh</button></div>
+    <div class="grid2">
+      <div class="list" id="convList"></div>
+      <div>
+        <div class="thread" id="thread"><p class="hint">Pick a conversation.</p></div>
+        <div class="send"><input type="text" id="msgText" placeholder="Type a message" disabled><button class="primary" id="sendBtn" disabled>Send</button></div>
+        <div class="status" id="sendStatus"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="cardLog">
+    <h2><span class="step">6</span> Automation log (server-side)</h2>
+    <p class="hint">What our server (n8n) did with the webhooks for the GUIDE keyword: private reply sent, follow check, free guide link sent. Refreshes every 5 seconds.</p>
+    <table><thead><tr><th>Time (IST)</th><th>Platform</th><th>Customer</th><th>Message / comment</th><th>Step</th><th>Result</th></tr></thead><tbody id="logBody"><tr><td colspan="6" class="hint">Loading…</td></tr></tbody></table>
+  </section>
+
+</main>
+<footer>Mana Bhoomi, Visakhapatnam. This console is used only by our own business for our own Facebook Page and Instagram account. <a href="https://www.manabhoomiplots.com/privacy-policy" target="_blank" rel="noopener">Privacy policy</a></footer>
+
+<script>
+const APP_ID = '1790402382036899';
+const CONFIG_ID = '1502802958479425';
+const V = 'v25.0';
+const LOG_URL = 'https://manager-manabhoomi.app.n8n.cloud/webhook/mb-console-log';
+const $ = id => document.getElementById(id);
+let userToken = '', pages = [], page = null, ig = null, platform = 'instagram', conv = null;
+
+function show(id, on = true) { $(id).classList.toggle('hidden', !on); }
+function status(id, ok, text) { const e = $(id); e.className = 'status ' + (ok ? 'ok' : 'err'); e.textContent = text; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function when(t) { if (!t) return ''; const d = new Date(t); return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+async function g(path, params = {}, method = 'GET', token) {
+  const u = new URL('https://graph.facebook.com/' + V + '/' + path);
+  const body = new URLSearchParams();
+  const all = Object.assign({ access_token: token || (page && page.access_token) || userToken }, params);
+  for (const [k, v] of Object.entries(all)) (method === 'GET' ? u.searchParams : body).set(k, typeof v === 'object' ? JSON.stringify(v) : v);
+  const r = await fetch(u, method === 'GET' ? {} : { method, body });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message + (j.error.code ? ' (code ' + j.error.code + ')' : ''));
+  return j;
+}
+
+window.fbAsyncInit = function () {
+  FB.init({ appId: APP_ID, cookie: true, xfbml: false, version: V });
+  FB.getLoginStatus(r => { if (r.status === 'connected') onLogin(r.authResponse.accessToken); });
+};
+(function (d, s, id) { if (d.getElementById(id)) return; const js = d.createElement(s); js.id = id; js.src = 'https://connect.facebook.net/en_US/sdk.js'; js.async = true; js.defer = true; js.crossOrigin = 'anonymous'; d.head.appendChild(js); })(document, 'script', 'facebook-jssdk');
+
+$('login').onclick = () => FB.login(r => {
+  if (r.authResponse) onLogin(r.authResponse.accessToken);
+  else status('loginStatus', false, 'Login was cancelled.');
+}, { config_id: CONFIG_ID });
+
+$('logout').onclick = () => FB.logout(() => location.reload());
+
+async function onLogin(token) {
+  userToken = token;
+  try {
+    const me = await g('me', { fields: 'name' }, 'GET', token);
+    $('whoName').textContent = 'Logged in: ' + me.name; show('who');
+    const r = await g('me/accounts', { fields: 'id,name,access_token,picture{url},instagram_business_account{id,username,name,profile_picture_url,followers_count}', limit: 50 }, 'GET', token);
+    pages = r.data || [];
+    if (!pages.length) { status('loginStatus', false, 'Connected, but no Page was shared. Click "Continue with Facebook" again and pick the Mana Bhoomi Page.'); return; }
+    status('loginStatus', true, 'Connected with Facebook Login for Business. ' + pages.length + ' Page(s) shared with this app.');
+    $('pageSel').innerHTML = pages.map((p, i) => '<option value="' + i + '">' + esc(p.name) + '</option>').join('');
+    $('pageSel').onchange = () => pickPage(+$('pageSel').value);
+    ['cardAssets', 'cardHooks', 'cardPosts', 'cardInbox', 'cardLog'].forEach(id => show(id));
+    pickPage(0);
+    loadLog(); setInterval(loadLog, 5000);
+  } catch (e) { status('loginStatus', false, 'Error: ' + e.message); }
+}
+
+function pickPage(i) {
+  page = pages[i]; ig = page.instagram_business_account || null;
+  $('pageName').textContent = page.name; $('pagePic').src = (page.picture && page.picture.data && page.picture.data.url) || '';
+  if (ig) { $('igName').textContent = '@' + ig.username; $('igPic').src = ig.profile_picture_url || ''; $('igSub').textContent = 'Instagram account' + (ig.followers_count != null ? ' · ' + ig.followers_count + ' followers' : ''); document.querySelectorAll('.igU').forEach(e => e.textContent = ig.username); }
+  else { $('igName').textContent = 'No Instagram account linked'; $('igPic').removeAttribute('src'); }
+  $('subStatus').className = 'status';
+  loadPosts(); loadConvs();
+}
+
+$('subscribe').onclick = async () => {
+  try {
+    await g(page.id + '/subscribed_apps', { subscribed_fields: 'messages,messaging_postbacks,feed' }, 'POST');
+    const r = await g(page.id + '/subscribed_apps');
+    const mine = (r.data || []).find(a => a.id === APP_ID) || (r.data || [])[0] || {};
+    status('subStatus', true, '✔ Page "' + page.name + '" is subscribed. Fields: ' + (mine.subscribed_fields || []).join(', '));
+  } catch (e) { status('subStatus', false, 'Error: ' + e.message); }
+};
+
+$('refreshPosts').onclick = () => loadPosts();
+async function loadPosts() {
+  $('postsTime').textContent = 'Loading…';
+  try {
+    if (ig) {
+      const m = await g(ig.id + '/media', { fields: 'id,caption,permalink,timestamp,comments_count,comments.limit(5){id,text,username,timestamp}', limit: 5 });
+      $('igPosts').innerHTML = (m.data || []).map(p => '<div class="item"><small>' + when(p.timestamp) + ' · ' + (p.comments_count || 0) + ' comments · <a href="' + esc(p.permalink) + '" target="_blank" rel="noopener">open</a></small><div>' + esc((p.caption || '').split('\n')[0].slice(0, 90)) + '</div>' +
+        ((p.comments && p.comments.data) || []).map(c => '<div class="cm"><b>@' + esc(c.username) + '</b>: ' + esc(c.text) + ' <small>' + when(c.timestamp) + '</small></div>').join('') + '</div>').join('') || '<div class="item hint">No posts.</div>';
+    }
+    const f = await g(page.id + '/posts', { fields: 'id,message,created_time,permalink_url,comments.limit(5){id,message,from{name},created_time}', limit: 5 });
+    $('fbPosts').innerHTML = (f.data || []).map(p => '<div class="item"><small>' + when(p.created_time) + ' · <a href="' + esc(p.permalink_url) + '" target="_blank" rel="noopener">open</a></small><div>' + esc((p.message || '').split('\n')[0].slice(0, 90)) + '</div>' +
+      ((p.comments && p.comments.data) || []).map(c => '<div class="cm"><b>' + esc((c.from && c.from.name) || 'Facebook user') + '</b>: ' + esc(c.message) + ' <small>' + when(c.created_time) + '</small></div>').join('') + '</div>').join('') || '<div class="item hint">No posts.</div>';
+    $('postsTime').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN');
+  } catch (e) { $('postsTime').textContent = 'Error: ' + e.message; }
+}
+
+$('tabIg').onclick = () => { platform = 'instagram'; $('tabIg').classList.add('on'); $('tabFb').classList.remove('on'); loadConvs(); };
+$('tabFb').onclick = () => { platform = 'messenger'; $('tabFb').classList.add('on'); $('tabIg').classList.remove('on'); loadConvs(); };
+$('refreshConv').onclick = () => loadConvs(true);
+async function loadConvs(keep) {
+  const keepId = keep && conv ? conv.id : '';
+  if (!keep) { conv = null; $('thread').innerHTML = '<p class="hint">Pick a conversation.</p>'; $('msgText').disabled = $('sendBtn').disabled = true; }
+  $('convList').innerHTML = '<div class="item hint">Loading…</div>';
+  try {
+    const r = await g(page.id + '/conversations', { platform, fields: 'id,updated_time,participants', limit: 15 });
+    const ownIds = [page.id, ig && ig.id].filter(Boolean);
+    const rows = (r.data || []).map(c => { const p = ((c.participants && c.participants.data) || []).find(x => !ownIds.includes(x.id)) || {}; return { id: c.id, updated: c.updated_time, who: p.username || p.name || p.id || 'Customer', uid: p.id }; });
+    $('convList').innerHTML = rows.map((c, i) => '<div class="item conv" data-i="' + i + '"><b>' + esc(platform === 'instagram' && !String(c.who).includes(' ') ? '@' + c.who : c.who) + '</b><br><small>' + when(c.updated) + '</small></div>').join('') || '<div class="item hint">No conversations yet.</div>';
+    document.querySelectorAll('.conv').forEach(el => el.onclick = () => openConv(rows[+el.dataset.i], el));
+    if (keepId) { const i = rows.findIndex(c => c.id === keepId); if (i >= 0) openConv(rows[i], document.querySelector('.conv[data-i="' + i + '"]')); }
+  } catch (e) { $('convList').innerHTML = '<div class="item" style="color:var(--err)">Error: ' + esc(e.message) + '</div>'; }
+}
+async function openConv(c, el) {
+  conv = c; document.querySelectorAll('.conv').forEach(x => x.classList.remove('on')); if (el) el.classList.add('on');
+  $('msgText').disabled = $('sendBtn').disabled = false;
+  try {
+    const r = await g(c.id, { fields: 'messages.limit(20){id,message,from,created_time}' });
+    const ms = ((r.messages && r.messages.data) || []).reverse();
+    const ownIds = [page.id, ig && ig.id].filter(Boolean);
+    $('thread').innerHTML = ms.map(m => '<div class="msg ' + (m.from && ownIds.includes(m.from.id) ? 'us' : 'them') + '">' + esc(m.message || '[attachment]') + '<small>' + when(m.created_time) + '</small></div>').join('') || '<p class="hint">No messages.</p>';
+    $('thread').scrollTop = 1e9;
+  } catch (e) { $('thread').innerHTML = '<p style="color:var(--err)">Error: ' + esc(e.message) + '</p>'; }
+}
+$('sendBtn').onclick = sendMsg;
+$('msgText').onkeydown = e => { if (e.key === 'Enter') sendMsg(); };
+async function sendMsg() {
+  const text = $('msgText').value.trim(); if (!text || !conv) return;
+  $('sendBtn').disabled = true;
+  try {
+    const params = { recipient: { id: conv.uid }, message: { text } };
+    if (platform === 'messenger') params.messaging_type = 'RESPONSE';
+    const r = await g(page.id + '/messages', params, 'POST');
+    status('sendStatus', true, '✔ Sent from the Mana Bhoomi Console (message id ' + String(r.message_id || '').slice(0, 18) + '…). Check the customer\'s ' + (platform === 'instagram' ? 'Instagram' : 'Messenger') + ' app.');
+    $('msgText').value = '';
+    setTimeout(() => openConv(conv, document.querySelector('.conv.on')), 1500);
+  } catch (e) { status('sendStatus', false, 'Error: ' + e.message); }
+  $('sendBtn').disabled = false;
+}
+
+async function loadLog() {
+  try {
+    const r = await fetch(LOG_URL, { cache: 'no-store' });
+    const j = await r.json();
+    const rows = j.rows || [];
+    $('logBody').innerHTML = rows.map(x => '<tr><td>' + esc(x.time) + '</td><td>' + esc(x.platform) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.text) + '</td><td><span class="pill ' + (/sent/i.test(x.step) ? 'ok' : '') + '">' + esc(x.step) + '</span></td><td>' + esc(x.result) + '</td></tr>').join('') || '<tr><td colspan="6" class="hint">No GUIDE events yet. Comment GUIDE on one of our posts to start.</td></tr>';
+  } catch (e) { $('logBody').innerHTML = '<tr><td colspan="6" class="hint">Log not reachable right now.</td></tr>'; }
+}
+</script>
+</body>
+</html>
