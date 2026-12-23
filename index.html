@@ -241,7 +241,7 @@ function openConv(c, el) {
   const items = [];
   ev.forEach(x => { if (x.text) items.push({ t: x.iso, us: false, txt: x.step === 'Offer sent' ? 'Comment: ' + x.text : x.text, when: x.time }); items.push({ t: x.iso, us: true, txt: label(x.step), when: x.time }); });
   sentLocal.filter(m => m.key === c.key).forEach(m => items.push({ t: m.iso, us: true, txt: m.text, when: m.when }));
-  items.sort((a, b) => String(a.t).localeCompare(String(b.t)));
+  items.sort((a, b) => (Date.parse(a.t) || 0) - (Date.parse(b.t) || 0));
   $('thread').innerHTML = items.map(m => '<div class="msg ' + (m.us ? 'us' : 'them') + '">' + esc(m.txt) + '<small>' + esc(m.when) + '</small></div>').join('') || '<p class="hint">No messages yet.</p>';
   $('thread').scrollTop = 1e9;
 }
