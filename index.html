@@ -107,7 +107,7 @@
 
   <section class="card hidden" id="cardInbox">
     <h2><span class="step">5</span> Conversations</h2>
-    <p class="hint">Uses <span class="perm">instagram_manage_messages</span> (Instagram Direct) and <span class="perm">pages_messaging</span> (Messenger). Type a message and press Send: it goes to the customer's Instagram or Messenger app.</p>
+    <p class="hint">Uses <span class="perm">instagram_manage_messages</span> (Instagram Direct) and <span class="perm">pages_messaging</span> (Messenger). Pick a customer who contacted us, type a message and press Send: it goes to the customer's Instagram or Messenger app.</p>
     <div class="tabs"><button id="tabIg" class="on">Instagram</button><button id="tabFb">Messenger</button><button id="refreshConv" style="margin-left:auto">Refresh</button></div>
     <div class="grid2">
       <div class="list" id="convList"></div>
@@ -218,29 +218,32 @@ async function loadPosts() {
 $('tabIg').onclick = () => { platform = 'instagram'; $('tabIg').classList.add('on'); $('tabFb').classList.remove('on'); loadConvs(); };
 $('tabFb').onclick = () => { platform = 'messenger'; $('tabFb').classList.add('on'); $('tabIg').classList.remove('on'); loadConvs(); };
 $('refreshConv').onclick = () => loadConvs(true);
+let logRows = [], sentLocal = [];
+// Customers who contacted us. The list comes from our server's automation log (people who commented GUIDE / messaged us),
+// because our app only works with our own test customers until App Review approves it.
 async function loadConvs(keep) {
-  const keepId = keep && conv ? conv.id : '';
+  const keepKey = keep && conv ? conv.key : '';
   if (!keep) { conv = null; $('thread').innerHTML = '<p class="hint">Pick a conversation.</p>'; $('msgText').disabled = $('sendBtn').disabled = true; }
-  $('convList').innerHTML = '<div class="item hint">Loading…</div>';
-  try {
-    const r = await g(page.id + '/conversations', { platform, fields: 'id,updated_time,participants', limit: 15 });
-    const ownIds = [page.id, ig && ig.id].filter(Boolean);
-    const rows = (r.data || []).map(c => { const p = ((c.participants && c.participants.data) || []).find(x => !ownIds.includes(x.id)) || {}; return { id: c.id, updated: c.updated_time, who: p.username || p.name || p.id || 'Customer', uid: p.id }; });
-    $('convList').innerHTML = rows.map((c, i) => '<div class="item conv" data-i="' + i + '"><b>' + esc(platform === 'instagram' && !String(c.who).includes(' ') ? '@' + c.who : c.who) + '</b><br><small>' + when(c.updated) + '</small></div>').join('') || '<div class="item hint">No conversations yet.</div>';
-    document.querySelectorAll('.conv').forEach(el => el.onclick = () => openConv(rows[+el.dataset.i], el));
-    if (keepId) { const i = rows.findIndex(c => c.id === keepId); if (i >= 0) openConv(rows[i], document.querySelector('.conv[data-i="' + i + '"]')); }
-  } catch (e) { $('convList').innerHTML = '<div class="item" style="color:var(--err)">Error: ' + esc(e.message) + '</div>'; }
+  try { const r = await fetch(LOG_URL, { cache: 'no-store' }); logRows = (await r.json()).rows || []; } catch (e) { logRows = []; }
+  const want = platform === 'instagram' ? 'Instagram' : 'Facebook';
+  const seen = {}; const rows = [];
+  logRows.filter(x => x.platform === want && x.uid).forEach(x => { const k = want + '|' + x.uid; if (!seen[k]) { seen[k] = 1; rows.push({ key: k, uid: x.uid, who: x.name, updated: x.time }); } });
+  $('convList').innerHTML = rows.map((c, i) => '<div class="item conv" data-i="' + i + '"><b>' + esc(c.who) + '</b><br><small>Last activity ' + esc(c.updated) + '</small></div>').join('') || '<div class="item hint">No conversations yet. Comment GUIDE on one of our posts to start one.</div>';
+  document.querySelectorAll('.conv').forEach(el => el.onclick = () => openConv(rows[+el.dataset.i], el));
+  if (keepKey) { const i = rows.findIndex(c => c.key === keepKey); if (i >= 0) openConv(rows[i], document.querySelector('.conv[data-i="' + i + '"]')); }
 }
-async function openConv(c, el) {
+function openConv(c, el) {
   conv = c; document.querySelectorAll('.conv').forEach(x => x.classList.remove('on')); if (el) el.classList.add('on');
   $('msgText').disabled = $('sendBtn').disabled = false;
-  try {
-    const r = await g(c.id, { fields: 'messages.limit(20){id,message,from,created_time}' });
-    const ms = ((r.messages && r.messages.data) || []).reverse();
-    const ownIds = [page.id, ig && ig.id].filter(Boolean);
-    $('thread').innerHTML = ms.map(m => '<div class="msg ' + (m.from && ownIds.includes(m.from.id) ? 'us' : 'them') + '">' + esc(m.message || '[attachment]') + '<small>' + when(m.created_time) + '</small></div>').join('') || '<p class="hint">No messages.</p>';
-    $('thread').scrollTop = 1e9;
-  } catch (e) { $('thread').innerHTML = '<p style="color:var(--err)">Error: ' + esc(e.message) + '</p>'; }
+  const want = platform === 'instagram' ? 'Instagram' : 'Facebook';
+  const ev = logRows.filter(x => x.platform === want && x.uid === c.uid).slice().reverse();
+  const label = s => s === 'Offer sent' ? 'Automated private reply: free guide offer' : s === 'PDF sent' ? 'Automated reply: free guide link' : s === 'Follow asked' ? 'Automated reply: follow check' : s;
+  const items = [];
+  ev.forEach(x => { if (x.text) items.push({ t: x.iso, us: false, txt: x.step === 'Offer sent' ? 'Comment: ' + x.text : x.text, when: x.time }); items.push({ t: x.iso, us: true, txt: label(x.step), when: x.time }); });
+  sentLocal.filter(m => m.key === c.key).forEach(m => items.push({ t: m.iso, us: true, txt: m.text, when: m.when }));
+  items.sort((a, b) => String(a.t).localeCompare(String(b.t)));
+  $('thread').innerHTML = items.map(m => '<div class="msg ' + (m.us ? 'us' : 'them') + '">' + esc(m.txt) + '<small>' + esc(m.when) + '</small></div>').join('') || '<p class="hint">No messages yet.</p>';
+  $('thread').scrollTop = 1e9;
 }
 $('sendBtn').onclick = sendMsg;
 $('msgText').onkeydown = e => { if (e.key === 'Enter') sendMsg(); };
@@ -251,9 +254,11 @@ async function sendMsg() {
     const params = { recipient: { id: conv.uid }, message: { text } };
     if (platform === 'messenger') params.messaging_type = 'RESPONSE';
     const r = await g(page.id + '/messages', params, 'POST');
-    status('sendStatus', true, '✔ Sent from the Mana Bhoomi Console (message id ' + String(r.message_id || '').slice(0, 18) + '…). Check the customer\'s ' + (platform === 'instagram' ? 'Instagram' : 'Messenger') + ' app.');
+    const now = new Date();
+    sentLocal.push({ key: conv.key, text, iso: now.toISOString(), when: now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+    status('sendStatus', true, '\u2714 Sent from the Mana Bhoomi Console (message id ' + String(r.message_id || '').slice(0, 18) + '\u2026). Check the customer\'s ' + (platform === 'instagram' ? 'Instagram' : 'Messenger') + ' app.');
     $('msgText').value = '';
-    setTimeout(() => openConv(conv, document.querySelector('.conv.on')), 1500);
+    openConv(conv, document.querySelector('.conv.on'));
   } catch (e) { status('sendStatus', false, 'Error: ' + e.message); }
   $('sendBtn').disabled = false;
 }
