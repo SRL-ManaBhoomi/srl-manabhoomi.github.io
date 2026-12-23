@@ -97,7 +97,7 @@
 
   <section class="card hidden" id="cardPosts">
     <h2><span class="step">4</span> Recent posts and comments</h2>
-    <p class="hint">Uses <span class="perm">pages_read_engagement</span> (Facebook Page posts) and <span class="perm">instagram_manage_comments</span> (Instagram comments). Anyone who comments <b>GUIDE</b> gets one private reply from our server.</p>
+    <p class="hint">Uses <span class="perm">pages_read_engagement</span> (our Facebook Page posts) and <span class="perm">instagram_manage_comments</span> (comments on our Instagram posts). Facebook comments reach our server through the Page webhook. Anyone who comments <b>GUIDE</b> gets one private reply from our server.</p>
     <div class="row"><button id="refreshPosts">Refresh</button><small id="postsTime" class="hint" style="margin:0"></small></div>
     <div class="grid2" style="margin-top:10px">
       <div><b>Instagram @<span class="igU"></span></b><div class="list" id="igPosts"></div></div>
@@ -208,7 +208,7 @@ async function loadPosts() {
       $('igPosts').innerHTML = (m.data || []).map(p => '<div class="item"><small>' + when(p.timestamp) + ' · ' + (p.comments_count || 0) + ' comments · <a href="' + esc(p.permalink) + '" target="_blank" rel="noopener">open</a></small><div>' + esc((p.caption || '').split('\n')[0].slice(0, 90)) + '</div>' +
         ((p.comments && p.comments.data) || []).map(c => '<div class="cm"><b>@' + esc(c.username) + '</b>: ' + esc(c.text) + ' <small>' + when(c.timestamp) + '</small></div>').join('') + '</div>').join('') || '<div class="item hint">No posts.</div>';
     }
-    const f = await g(page.id + '/posts', { fields: 'id,message,created_time,permalink_url,comments.limit(5){id,message,from{name},created_time}', limit: 5 });
+    const f = await g(page.id + '/posts', { fields: 'id,message,created_time,permalink_url', limit: 5 });
     $('fbPosts').innerHTML = (f.data || []).map(p => '<div class="item"><small>' + when(p.created_time) + ' · <a href="' + esc(p.permalink_url) + '" target="_blank" rel="noopener">open</a></small><div>' + esc((p.message || '').split('\n')[0].slice(0, 90)) + '</div>' +
       ((p.comments && p.comments.data) || []).map(c => '<div class="cm"><b>' + esc((c.from && c.from.name) || 'Facebook user') + '</b>: ' + esc(c.message) + ' <small>' + when(c.created_time) + '</small></div>').join('') + '</div>').join('') || '<div class="item hint">No posts.</div>';
     $('postsTime').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN');
