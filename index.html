@@ -241,7 +241,7 @@ function openConv(c, el) {
   const ev = logRows.filter(x => x.platform === want && x.uid === c.uid).slice().reverse();
   const label = s => s === 'Offer sent' ? 'Automated private reply: free guide offer' : s === 'PDF sent' ? 'Automated reply: free guide link' : s === 'Follow asked' ? 'Automated reply: follow check' : s;
   const items = [];
-  ev.forEach(x => { if (x.text) items.push({ t: x.iso, us: false, txt: x.step === 'Offer sent' ? 'Comment: ' + x.text : x.text, when: x.time }); items.push({ t: x.iso, us: true, txt: label(x.step), when: x.time }); });
+  ev.forEach(x => { if (x.text) items.push({ t: x.iso, us: false, txt: x.step === 'Offer sent' ? 'Comment: ' + x.text : x.text, when: x.time }); if (x.step !== 'Message received') items.push({ t: x.iso, us: true, txt: label(x.step), when: x.time }); });
   sentLocal.filter(m => m.key === c.key).forEach(m => items.push({ t: m.iso, us: true, txt: m.text, when: m.when }));
   items.sort((a, b) => (Date.parse(a.t) || 0) - (Date.parse(b.t) || 0));
   $('thread').innerHTML = items.map(m => '<div class="msg ' + (m.us ? 'us' : 'them') + '">' + esc(m.txt) + '<small>' + esc(m.when) + '</small></div>').join('') || '<p class="hint">No messages yet.</p>';
