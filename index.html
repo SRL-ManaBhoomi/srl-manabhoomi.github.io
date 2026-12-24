@@ -132,6 +132,7 @@
 const APP_ID = '1790402382036899';
 const CONFIG_ID = '1502802958479425';
 const V = 'v25.0';
+const PIN_IG_MEDIA = '17917789689519977';
 const LOG_URL = 'https://manager-manabhoomi.app.n8n.cloud/webhook/mb-console-log';
 const $ = id => document.getElementById(id);
 let userToken = '', pages = [], page = null, ig = null, platform = 'instagram', conv = null;
@@ -205,7 +206,10 @@ async function loadPosts() {
   $('postsTime').textContent = 'Loading…';
   try {
     if (ig) {
-      const m = await g(ig.id + '/media', { fields: 'id,caption,permalink,timestamp,comments_count,comments.limit(5){id,text,username,timestamp}', limit: 5 });
+      const F = 'id,caption,permalink,timestamp,comments_count,comments.limit(5){id,text,username,timestamp}';
+      const m = await g(ig.id + '/media', { fields: F, limit: 4 });
+      // Also show the reel we use for GUIDE tests, first, even when it is older than the latest posts.
+      try { const pin = await g(PIN_IG_MEDIA, { fields: F }); m.data = [pin].concat((m.data || []).filter(x => x.id !== pin.id)); } catch (e) {}
       $('igPosts').innerHTML = (m.data || []).map(p => '<div class="item"><small>' + when(p.timestamp) + ' · ' + (p.comments_count || 0) + ' comments · <a href="' + esc(p.permalink) + '" target="_blank" rel="noopener">open</a></small><div>' + esc((p.caption || '').split('\n')[0].slice(0, 90)) + '</div>' +
         ((p.comments && p.comments.data) || []).map(c => '<div class="cm"><b>@' + esc(c.username) + '</b>: ' + esc(c.text) + ' <small>' + when(c.timestamp) + '</small></div>').join('') + '</div>').join('') || '<div class="item hint">No posts.</div>';
     }
