@@ -121,7 +121,7 @@
 
   <section class="card hidden" id="cardLog">
     <h2><span class="step">6</span> Automation log (server-side)</h2>
-    <p class="hint">What our server (n8n) did with the webhooks for the GUIDE keyword: private reply sent, follow check, free guide link sent. Refreshes every 5 seconds.</p>
+    <p class="hint">What our server (n8n) did with the webhooks for the GUIDE keyword: private reply sent, follow check, free guide link sent. Refreshes every 10 seconds.</p>
     <table><thead><tr><th>Time (IST)</th><th>Platform</th><th>Customer</th><th>Message / comment</th><th>Step</th><th>Result</th></tr></thead><tbody id="logBody"><tr><td colspan="6" class="hint">Loading…</td></tr></tbody></table>
   </section>
 
@@ -177,9 +177,8 @@ async function onLogin(token) {
     $('pageSel').onchange = () => pickPage(+$('pageSel').value);
     ['cardAssets', 'cardHooks', 'cardPosts', 'cardInbox', 'cardLog'].forEach(id => show(id));
     pickPage(0);
-    loadLog(); setInterval(loadLog, 5000);
-    setInterval(() => loadConvs(true), 8000);
-    setInterval(() => loadPosts(), 20000);
+    loadLog(); setInterval(() => loadLog(true), 10000);
+    setInterval(() => loadPosts(), 30000);
   } catch (e) { status('loginStatus', false, 'Error: ' + e.message); }
 }
 
@@ -223,10 +222,10 @@ $('refreshConv').onclick = () => loadConvs(true);
 let logRows = [], sentLocal = [];
 // Customers who contacted us. The list comes from our server's automation log (people who commented GUIDE / messaged us),
 // because our app only works with our own test customers until App Review approves it.
-async function loadConvs(keep) {
+async function loadConvs(keep, cached) {
   const keepKey = keep && conv ? conv.key : '';
   if (!keep) { conv = null; $('thread').innerHTML = '<p class="hint">Pick a conversation.</p>'; $('msgText').disabled = $('sendBtn').disabled = true; }
-  try { const r = await fetch(LOG_URL, { cache: 'no-store' }); logRows = (await r.json()).rows || []; } catch (e) { logRows = []; }
+  if (!cached) { try { const r = await fetch(LOG_URL, { cache: 'no-store' }); logRows = (await r.json()).rows || []; } catch (e) { logRows = []; } }
   const want = platform === 'instagram' ? 'Instagram' : 'Facebook';
   const seen = {}; const rows = [];
   logRows.filter(x => x.platform === want && x.uid).forEach(x => { const k = want + '|' + x.uid; if (!seen[k]) { seen[k] = 1; rows.push({ key: k, uid: x.uid, who: x.name, updated: x.time }); } });
@@ -265,11 +264,12 @@ async function sendMsg() {
   $('sendBtn').disabled = false;
 }
 
-async function loadLog() {
+async function loadLog(alsoConvs) {
   try {
     const r = await fetch(LOG_URL, { cache: 'no-store' });
     const j = await r.json();
     const rows = j.rows || [];
+    logRows = rows; if (alsoConvs) loadConvs(true, true);
     $('logBody').innerHTML = rows.map(x => '<tr><td>' + esc(x.time) + '</td><td>' + esc(x.platform) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.text) + '</td><td><span class="pill ' + (/sent/i.test(x.step) ? 'ok' : '') + '">' + esc(x.step) + '</span></td><td>' + esc(x.result) + '</td></tr>').join('') || '<tr><td colspan="6" class="hint">No GUIDE events yet. Comment GUIDE on one of our posts to start.</td></tr>';
   } catch (e) { $('logBody').innerHTML = '<tr><td colspan="6" class="hint">Log not reachable right now.</td></tr>'; }
 }
